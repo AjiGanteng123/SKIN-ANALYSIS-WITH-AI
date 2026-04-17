@@ -1,0 +1,21 @@
+name,category,target_condition,is_safe_for_pregnancy,clash_with
+Niacinamide,active,"Acne,Hyperpigmentation,Enlarged_Pores,Oily_Skin",true,Vitamin C
+Salicylic Acid,exfoliant,"Acne,Comedonal_Acne,Enlarged_Pores",false,"Retinol,Vitamin C"
+Retinol,active,"Fine_Lines,Hyperpigmentation,Acne,Enlarged_Pores",false,"Vitamin C,AHA,BHA,Benzoyl Peroxide"
+Vitamin C,active,"Hyperpigmentation,Fine_Lines,Dull_Skin",true,"Niacinamide,Retinol,AHA,BHA"
+Hyaluronic Acid,humectant,"Dry_Skin,Fine_Lines,Sensitive_Skin",true,
+Azelaic Acid,active,"Acne,Rosacea,Hyperpigmentation,Melasma",true,
+Centella Asiatica,active,"Sensitive_Skin,Rosacea,Acne,Wound_Healing",true,
+Ceramide,emollient,"Dry_Skin,Sensitive_Skin,Eczema",true,
+Alpha Arbutin,active,"Hyperpigmentation,Melasma",true,
+Tranexamic Acid,active,"Melasma,Hyperpigmentation",false,
+Glycerin,humectant,"Dry_Skin,Sensitive_Skin",true,
+Zinc,active,"Acne,Oily_Skin",true,
+Benzoyl Peroxide,active,"Cystic_Acne,Comedonal_Acne",false,"Retinol,Vitamin C"
+Peptide,active,"Fine_Lines,Skin_Barrier",true,
+Squalane,emollient,"Dry_Skin,Sensitive_Skin,Oily_Skin",true,
+Kojic Acid,active,"Hyperpigmentation,Melasma",false,
+AHA,exfoliant,"Dry_Skin,Dull_Skin,Fine_Lines",false,"Retinol,Vitamin C,BHA"
+BHA,exfoliant,"Acne,Enlarged_Pores,Oily_Skin",false,"Retinol,Vitamin C"
+Green Tea Extract,antioxidant,"Sensitive_Skin,Rosacea,Oily_Skin",true,
+Panthenol,humectant,"Sensitive_Skin,Dry_Skin,Wound_Healing",true,

@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkinSight AI — Analisis Kulit Cerdas</title>
+
+  <!-- Google Fonts: DM Serif Display + DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['DM Serif Display', 'serif'],
+            sans:  ['DM Sans', 'sans-serif'],
+          },
+          colors: {
+            blush: {
+              50:  '#fff5f7',
+              100: '#ffe4eb',
+              200: '#ffccd8',
+              300: '#ffa3bb',
+              400: '#ff6b97',
+              500: '#f43f72',
+              600: '#e11d56',
+              700: '#be1244',
+            },
+            petal: {
+              50:  '#fdf4f5',
+              100: '#fce7ea',
+              200: '#f9d3d9',
+              300: '#f4adb7',
+              400: '#ec7e90',
+              500: '#df5068',
+            },
+            cream: '#faf7f5',
+            mist:  '#f7eff1',
+          },
+          animation: {
+            'fade-up':    'fadeUp 0.6s ease both',
+            'fade-in':    'fadeIn 0.4s ease both',
+            'pulse-ring': 'pulseRing 1.8s ease-in-out infinite',
+            'shimmer':    'shimmer 2s linear infinite',
+            'float':      'float 3s ease-in-out infinite',
+          },
+          keyframes: {
+            fadeUp:    { '0%': { opacity: 0, transform: 'translateY(24px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+            fadeIn:    { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+            pulseRing: { '0%,100%': { transform: 'scale(1)', opacity: 1 }, '50%': { transform: 'scale(1.12)', opacity: 0.6 } },
+            shimmer:   { '0%': { backgroundPosition: '-400px 0' }, '100%': { backgroundPosition: '400px 0' } },
+            float:     { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ── Base ── */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #faf7f5;
+      min-height: 100vh;
+    }
+
+    /* ── Background decorative blobs ── */
+    .blob-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .blob {
+      position: absolute; border-radius: 50%;
+      filter: blur(80px); opacity: 0.18;
+    }
+    .blob-1 { width: 480px; height: 480px; background: #f9a8c9; top: -120px; right: -80px; }
+    .blob-2 { width: 360px; height: 360px; background: #fda4af; bottom: -80px; left: -60px; }
+    .blob-3 { width: 240px; height: 240px; background: #fbcfe8; top: 45%; left: 60%; }
+
+    /* ── Step container ── */
+    .step { display: none; }
+    .step.active { display: block; }
+
+    /* ── Stepper dots ── */
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #fecdd3; transition: all 0.35s ease;
+    }
+    .dot.active { width: 24px; border-radius: 4px; background: #f43f72; }
+    .dot.done   { background: #fb7185; }
+
+    /* ── Card ── */
+    .card {
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,182,193,0.3);
+      box-shadow: 0 8px 40px rgba(244,63,114,0.08), 0 2px 8px rgba(0,0,0,0.04);
+      border-radius: 24px;
+    }
+
+    /* ── Custom radio/checkbox ── */
+    .opt-card { cursor: pointer; }
+    .opt-card input { display: none; }
+    .opt-card .opt-box {
+      border: 2px solid #fecdd3;
+      border-radius: 14px;
+      padding: 14px 20px;
+      transition: all 0.22s ease;
+      background: white;
+    }
+    .opt-card input:checked + .opt-box {
+      border-color: #f43f72;
+      background: #fff5f7;
+      box-shadow: 0 0 0 3px rgba(244,63,114,0.1);
+    }
+    .opt-card .opt-box:hover { border-color: #fda4af; background: #fff8f9; }
+
+    /* ── Active ingredient chips ── */
+    .chip { cursor: pointer; }
+    .chip input { display: none; }
+    .chip .chip-box {
+      border: 2px solid #fecdd3;
+      border-radius: 100px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #9f1239;
+      transition: all 0.2s ease;
+      background: white;
+      white-space: nowrap;
+    }
+    .chip input:checked + .chip-box {
+      background: #f43f72;
+      border-color: #f43f72;
+      color: white;
+      box-shadow: 0 4px 12px rgba(244,63,114,0.3);
+    }
+    .chip .chip-box:hover { border-color: #f43f72; }
+
+    /* ── Dropzone ── */
+    #dropzone {
+      border: 2px dashed #fda4af;
+      border-radius: 20px;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    #dropzone:hover, #dropzone.drag-over {
+      border-color: #f43f72;
+      background: #fff5f7;
+    }
+    #dropzone.has-image { border-style: solid; border-color: #f43f72; }
+
+    /* ── Primary button ── */
+    .btn-primary {
+      background: linear-gradient(135deg, #f43f72 0%, #e11d56 100%);
+      color: white;
+      border-radius: 100px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      transition: all 0.22s ease;
+      box-shadow: 0 4px 20px rgba(244,63,114,0.35);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(244,63,114,0.45);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* ── Ghost button ── */
+    .btn-ghost {
+      border: 2px solid #fecdd3;
+      color: #f43f72;
+      border-radius: 100px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+    .btn-ghost:hover { border-color: #f43f72; background: #fff5f7; }
+
+    /* ── Select ── */
+    select.custom-select {
+      appearance: none;
+      border: 2px solid #fecdd3;
+      border-radius: 14px;
+      padding: 13px 42px 13px 18px;
+      background-color: white;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f43f72' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      transition: border-color 0.2s;
+      font-family: 'DM Sans', sans-serif;
+      color: #1c1917;
+    }
+    select.custom-select:focus { outline: none; border-color: #f43f72; box-shadow: 0 0 0 3px rgba(244,63,114,0.12); }
+
+    /* ── Loading spinner ── */
+    .spinner-ring {
+      width: 80px; height: 80px;
+      border: 4px solid #fecdd3;
+      border-top-color: #f43f72;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result cards ── */
+    .result-pill {
+      background: linear-gradient(135deg, #fff5f7, #fff0f3);
+      border: 1.5px solid #fecdd3;
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #9f1239;
+    }
+    .warning-item {
+      background: #fffbeb;
+      border-left: 4px solid #fbbf24;
+      border-radius: 0 12px 12px 0;
+    }
+    .product-card {
+      border: 1.5px solid #fce7ea;
+      border-radius: 18px;
+      background: white;
+      transition: all 0.22s ease;
+    }
+    .product-card:hover {
+      border-color: #fda4af;
+      box-shadow: 0 8px 24px rgba(244,63,114,0.1);
+      transform: translateY(-2px);
+    }
+    .type-badge {
+      background: #fff5f7;
+      color: #e11d56;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border: 1px solid #fecdd3;
+    }
+
+    /* ── Stagger animation helpers ── */
+    .anim-delay-1 { animation-delay: 0.05s; }
+    .anim-delay-2 { animation-delay: 0.12s; }
+    .anim-delay-3 { animation-delay: 0.19s; }
+    .anim-delay-4 { animation-delay: 0.26s; }
+    .anim-delay-5 { animation-delay: 0.33s; }
+
+    /* ── Scan line animation on loading ── */
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #f43f72, transparent);
+      animation: scan 2s ease-in-out infinite;
+    }
+    @keyframes scan {
+      0%   { top: 0;   opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    /* ── Image preview ── */
+    #img-preview {
+      width: 100%; height: 200px;
+      object-fit: cover;
+      border-radius: 16px;
+    }
+
+    /* ── Progress bar ── */
+    .progress-track {
+      height: 4px;
+      background: #fce7ea;
+      border-radius: 100px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #fda4af, #f43f72);
+      border-radius: 100px;
+      transition: width 0.5s ease;
+    }
+  </style>
+</head>
+
+<body class="relative">
+
+  <!-- Decorative blobs -->
+  <div class="blob-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN WRAPPER
+  ═══════════════════════════════════════════ -->
+  <div class="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-12">
+
+    <!-- Logo bar -->
+    <div class="flex items-center gap-2 mb-8 animate-fade-in">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blush-400 to-blush-600 flex items-center justify-center shadow-md">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      </div>
+      <span class="font-serif text-xl text-rose-800 tracking-wide">SkinSight</span>
+    </div>
+
+    <!-- Stepper dots (hidden on step 1 & 4) -->
+    <div id="stepper" class="flex items-center gap-2 mb-8 hidden">
+      <div class="dot" id="dot-1"></div>
+      <div class="dot" id="dot-2"></div>
+      <div class="dot" id="dot-3"></div>
+    </div>
+
+    <!-- Progress bar (shown on steps 2–3) -->
+    <div id="progress-wrap" class="w-full max-w-md mb-6 hidden">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <!-- ─── CARD CONTAINER ─── -->
+    <div class="w-full max-w-md">
+
+      <!-- ══════════════════════════════════
+           STEP 1: LANDING
+      ══════════════════════════════════ -->
+      <div id="step-1" class="step active card px-8 py-12 text-center animate-fade-up">
+        <!-- Floating icon -->
+        <div class="flex justify-center mb-6">
+          <div class="relative w-24 h-24 animate-float">
+            <div class="absolute inset-0 rounded-full bg-gradient-to-br from-blush-200 to-blush-400 opacity-30 animate-pulse-ring"></div>
+            <div class="relative w-24 h-24 rounded-full bg-gradient-to-br from-blush-100 to-white border-2 border-blush-200 flex items-center justify-center shadow-lg">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="1.5">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                <path d="M19 8c1.1 0 2 .9 2 2s-.9 2-2 2" stroke="#fda4af"/>
+                <path d="M5 8c-1.1 0-2 .9-2 2s.9 2 2 2" stroke="#fda4af"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="font-serif text-4xl text-rose-900 mb-3 leading-tight">
+          AI Skin<br><em>Analyzer</em>
+        </h1>
+        <p class="text-rose-400 text-sm font-light mb-2 tracking-widest uppercase">Powered by Computer Vision</p>
+        <p class="text-stone-500 text-sm leading-relaxed mb-8 max-w-xs mx-auto">
+          Dapatkan analisis kondisi kulit dan rekomendasi skincare personal berbasis kecerdasan buatan — dalam hitungan detik.
+        </p>
+
+        <!-- Features -->
+        <div class="grid grid-cols-3 gap-3 mb-10">
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-9 h-9 rounded-xl bg-pink-50 border border-pink-100 flex items-center justify-center">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <span class="text-xs text-stone-400">Visual AI</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-9 h-9 rounded-xl bg-pink-50 border border-pink-100 flex items-center justify-center">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            </div>
+            <span class="text-xs text-stone-400">Kuesioner</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-9 h-9 rounded-xl bg-pink-50 border border-pink-100 flex items-center justify-center">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </div>
+            <span class="text-xs text-stone-400">Produk</span>
+          </div>
+        </div>
+
+        <button onclick="goTo(2)" class="btn-primary w-full py-4 text-base">
+          Mulai Analisis →
+        </button>
+        <p class="text-xs text-stone-400 mt-4">Foto tidak disimpan. Privasi Anda terjaga.</p>
+      </div>
+
+      <!-- ══════════════════════════════════
+           STEP 2: QUESTIONNAIRE
+      ══════════════════════════════════ -->
+      <div id="step-2" class="step card px-7 py-9">
+        <div class="mb-7">
+          <p class="text-xs text-blush-400 uppercase tracking-widest font-medium mb-1">Langkah 1 dari 2</p>
+          <h2 class="font-serif text-2xl text-rose-900">Kenali Kulitmu</h2>
+          <p class="text-stone-400 text-sm mt-1">Jawab pertanyaan singkat berikut agar rekomendasi lebih akurat.</p>
+        </div>
+
+        <!-- Q1: Pregnant -->
+        <div class="mb-6 animate-fade-up anim-delay-1">
+          <label class="block text-sm font-semibold text-rose-800 mb-3">
+            Apakah Anda sedang hamil atau menyusui?
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="opt-card">
+              <input type="radio" name="pregnant" value="true" />
+              <div class="opt-box text-center">
+                <div class="text-lg mb-0.5">🤰</div>
+                <div class="text-sm font-medium text-rose-800">Ya</div>
+              </div>
+            </label>
+            <label class="opt-card">
+              <input type="radio" name="pregnant" value="false" checked />
+              <div class="opt-box text-center">
+                <div class="text-lg mb-0.5">✨</div>
+                <div class="text-sm font-medium text-rose-800">Tidak</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Q2: Sensitive -->
+        <div class="mb-6 animate-fade-up anim-delay-2">
+          <label class="block text-sm font-semibold text-rose-800 mb-3">
+            Apakah kulit Anda sensitif?
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="opt-card">
+              <input type="radio" name="sensitive" value="true" />
+              <div class="opt-box text-center">
+                <div class="text-lg mb-0.5">🌸</div>
+                <div class="text-sm font-medium text-rose-800">Ya</div>
+              </div>
+            </label>
+            <label class="opt-card">
+              <input type="radio" name="sensitive" value="false" checked />
+              <div class="opt-box text-center">
+                <div class="text-lg mb-0.5">💪</div>
+                <div class="text-sm font-medium text-rose-800">Tidak</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Q3: Skin type -->
+        <div class="mb-6 animate-fade-up anim-delay-3">
+          <label class="block text-sm font-semibold text-rose-800 mb-3">Tipe kulit dominan</label>
+          <select id="skin-type" class="custom-select w-full text-sm font-medium">
+            <option value="Oily">💧 Berminyak (Oily)</option>
+            <option value="Dry">🌵 Kering (Dry)</option>
+            <option value="Normal">✅ Normal</option>
+            <option value="Combination">☯️ Kombinasi (Combination)</option>
+          </select>
+        </div>
+
+        <!-- Q4: Current actives -->
+        <div class="mb-8 animate-fade-up anim-delay-4">
+          <label class="block text-sm font-semibold text-rose-800 mb-3">
+            Bahan aktif yang sedang kamu pakai
+            <span class="text-rose-300 font-normal ml-1">(pilih semua yang berlaku)</span>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <label class="chip"><input type="checkbox" name="actives" value="Retinol"><div class="chip-box">Retinol</div></label>
+            <label class="chip"><input type="checkbox" name="actives" value="Vitamin C"><div class="chip-box">Vitamin C</div></label>
+            <label class="chip"><input type="checkbox" name="actives" value="Niacinamide"><div class="chip-box">Niacinamide</div></label>
+            <label class="chip"><input type="checkbox" name="actives" value="AHA"><div class="chip-box">AHA</div></label>
+            <label class="chip"><input type="checkbox" name="actives" value="BHA"><div class="chip-box">BHA</div></label>
+            <label class="chip"><input type="checkbox" name="actives" value="Benzoyl Peroxide"><div class="chip-box">Benzoyl Peroxide</div></label>
+            <label class="chip"><input type="checkbox" name="actives" value="none" id="chip-none"><div class="chip-box">Tidak ada</div></label>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <button onclick="goTo(1)" class="btn-ghost py-3 px-6 text-sm">← Kembali</button>
+          <button onclick="goTo(3)" class="btn-primary flex-1 py-3 text-sm">Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════
+           STEP 3: IMAGE UPLOAD
+      ══════════════════════════════════ -->
+      <div id="step-3" class="step card px-7 py-9">
+        <div class="mb-7">
+          <p class="text-xs text-blush-400 uppercase tracking-widest font-medium mb-1">Langkah 2 dari 2</p>
+          <h2 class="font-serif text-2xl text-rose-900">Foto Wajahmu</h2>
+          <p class="text-stone-400 text-sm mt-1">Ambil foto atau upload gambar wajahmu dengan pencahayaan yang baik.</p>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="dropzone"
+             class="animate-fade-up anim-delay-1 relative overflow-hidden mb-6"
+             onclick="document.getElementById('file-input').click()"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event)">
+
+          <!-- Default state -->
+          <div id="dropzone-placeholder" class="py-14 flex flex-col items-center gap-3">
+            <div class="w-16 h-16 rounded-2xl bg-pink-50 border-2 border-pink-100 flex items-center justify-center">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+            </div>
+            <div class="text-center">
+              <p class="text-sm font-semibold text-rose-800">Klik untuk upload foto</p>
+              <p class="text-xs text-stone-400 mt-0.5">atau seret gambar ke sini</p>
+            </div>
+            <div class="flex gap-2">
+              <span class="text-xs bg-pink-50 text-rose-400 border border-pink-100 rounded-full px-3 py-1">JPG</span>
+              <span class="text-xs bg-pink-50 text-rose-400 border border-pink-100 rounded-full px-3 py-1">PNG</span>
+              <span class="text-xs bg-pink-50 text-rose-400 border border-pink-100 rounded-full px-3 py-1">WebP</span>
+            </div>
+          </div>
+
+          <!-- Preview state (hidden initially) -->
+          <div id="dropzone-preview" class="hidden p-3">
+            <img id="img-preview" src="" alt="Preview" />
+            <button onclick="clearImage(event)" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-red-50 transition-colors">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Hidden file input -->
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" capture="user" class="hidden" onchange="handleFileSelect(event)" />
+
+        <!-- Camera / Gallery toggle -->
+        <div class="flex gap-3 mb-6 animate-fade-up anim-delay-2">
+          <button onclick="setCaptureMode('camera')" id="btn-camera" class="flex-1 btn-ghost py-2.5 text-xs font-medium flex items-center justify-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Kamera Langsung
+          </button>
+          <button onclick="setCaptureMode('gallery')" id="btn-gallery" class="flex-1 btn-ghost py-2.5 text-xs font-medium flex items-center justify-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            Galeri Foto
+          </button>
+        </div>
+
+        <!-- Tips -->
+        <div class="bg-amber-50 border border-amber-100 rounded-2xl p-4 mb-6 animate-fade-up anim-delay-3">
+          <p class="text-xs font-semibold text-amber-700 mb-1.5">💡 Tips untuk hasil terbaik:</p>
+          <ul class="text-xs text-amber-600 space-y-0.5 list-disc list-inside">
+            <li>Gunakan pencahayaan natural (siang hari)</li>
+            <li>Wajah menghadap langsung ke kamera</li>
+            <li>Tanpa filter atau makeup tebal</li>
+          </ul>
+        </div>
+
+        <div class="flex gap-3">
+          <button onclick="goTo(2)" class="btn-ghost py-3 px-6 text-sm">← Kembali</button>
+          <button onclick="submitAnalysis()" id="btn-submit" class="btn-primary flex-1 py-3 text-sm" disabled style="opacity:0.5;cursor:not-allowed;">
+            Proses dengan AI ✦
+          </button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════
+           STEP 4: LOADING
+      ══════════════════════════════════ -->
+      <div id="step-4" class="step card px-8 py-16 text-center">
+        <div class="flex justify-center mb-8">
+          <div class="relative w-28 h-28">
+            <!-- Scan animation -->
+            <div class="w-28 h-28 rounded-2xl overflow-hidden border-2 border-blush-200 bg-pink-50 relative" id="scan-container">
+              <div class="scan-line"></div>
+              <svg class="w-full h-full p-5 opacity-20" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="1">
+                <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+              </svg>
+            </div>
+            <!-- Spinner ring -->
+            <div class="absolute -bottom-3 -right-3 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center">
+              <div class="spinner-ring" style="width:24px;height:24px;border-width:3px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="font-serif text-2xl text-rose-900 mb-2">Menganalisis kulit<br>wajahmu...</h3>
+        <p class="text-stone-400 text-sm mb-8 max-w-xs mx-auto">AI sedang memproses foto dan data kuesionermu. Mohon tunggu sebentar.</p>
+
+        <!-- Animated steps -->
+        <div class="space-y-3 text-left max-w-xs mx-auto">
+          <div class="flex items-center gap-3 loading-step" id="load-1">
+            <div class="w-6 h-6 rounded-full border-2 border-blush-300 flex items-center justify-center flex-shrink-0">
+              <div class="w-2 h-2 rounded-full bg-blush-300"></div>
+            </div>
+            <span class="text-sm text-stone-400">Memuat gambar...</span>
+          </div>
+          <div class="flex items-center gap-3 loading-step opacity-40" id="load-2">
+            <div class="w-6 h-6 rounded-full border-2 border-blush-300 flex items-center justify-center flex-shrink-0">
+              <div class="w-2 h-2 rounded-full bg-blush-300"></div>
+            </div>
+            <span class="text-sm text-stone-400">Menjalankan deteksi YOLOv8...</span>
+          </div>
+          <div class="flex items-center gap-3 loading-step opacity-40" id="load-3">
+            <div class="w-6 h-6 rounded-full border-2 border-blush-300 flex items-center justify-center flex-shrink-0">
+              <div class="w-2 h-2 rounded-full bg-blush-300"></div>
+            </div>
+            <span class="text-sm text-stone-400">Mencocokkan database bahan...</span>
+          </div>
+          <div class="flex items-center gap-3 loading-step opacity-40" id="load-4">
+            <div class="w-6 h-6 rounded-full border-2 border-blush-300 flex items-center justify-center flex-shrink-0">
+              <div class="w-2 h-2 rounded-full bg-blush-300"></div>
+            </div>
+            <span class="text-sm text-stone-400">Menyusun rekomendasi personal...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════
+           STEP 5: RESULT DASHBOARD
+      ══════════════════════════════════ -->
+      <div id="step-5" class="step space-y-4">
+
+        <!-- Header result card -->
+        <div class="card px-7 py-8 animate-fade-up">
+          <div class="flex items-start justify-between mb-5">
+            <div>
+              <p class="text-xs text-blush-400 uppercase tracking-widest font-medium mb-1">Hasil Analisis</p>
+              <h2 class="font-serif text-2xl text-rose-900">Diagnosis Visual</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blush-100 to-blush-200 flex items-center justify-center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+          </div>
+          <div id="result-diagnosis" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Recommended ingredients -->
+        <div class="card px-7 py-8 animate-fade-up anim-delay-1">
+          <div class="flex items-start justify-between mb-5">
+            <div>
+              <p class="text-xs text-blush-400 uppercase tracking-widest font-medium mb-1">Rekomendasi</p>
+              <h2 class="font-serif text-2xl text-rose-900">Kandungan Aktif</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blush-100 to-blush-200 flex items-center justify-center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+            </div>
+          </div>
+          <div id="result-ingredients" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Medical warnings -->
+        <div class="card px-7 py-8 animate-fade-up anim-delay-2" id="warnings-card">
+          <div class="flex items-start justify-between mb-5">
+            <div>
+              <p class="text-xs text-amber-500 uppercase tracking-widest font-medium mb-1">Perhatian</p>
+              <h2 class="font-serif text-2xl text-rose-900">Peringatan Medis</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+          </div>
+          <div id="result-warnings" class="space-y-3"></div>
+        </div>
+
+        <!-- Product recommendations -->
+        <div class="card px-7 py-8 animate-fade-up anim-delay-3">
+          <div class="flex items-start justify-between mb-6">
+            <div>
+              <p class="text-xs text-blush-400 uppercase tracking-widest font-medium mb-1">Untukmu</p>
+              <h2 class="font-serif text-2xl text-rose-900">Produk Pilihan</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blush-100 to-blush-200 flex items-center justify-center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+            </div>
+          </div>
+          <div id="result-products" class="space-y-3"></div>
+        </div>
+
+        <!-- CTA -->
+        <div class="card px-7 py-8 text-center animate-fade-up anim-delay-4">
+          <p class="text-sm text-stone-400 mb-4">Ingin analisis ulang dengan foto berbeda?</p>
+          <button onclick="restart()" class="btn-primary w-full py-3.5 text-sm">
+            Analisis Ulang ↺
+          </button>
+          <p class="text-xs text-stone-300 mt-4">
+            ℹ️ Hasil ini bersifat edukatif. Selalu konsultasikan dengan dokter kulit.
+          </p>
+        </div>
+      </div>
+
+    </div><!-- end card container -->
+  </div><!-- end main wrapper -->
+
+
+  <!-- ═══════════════════════════════════════════
+       JAVASCRIPT
+  ═══════════════════════════════════════════ -->
+  <script>
+    /* ─── Config ─── */
+    const API_BASE = 'https://asdfghhjJjkKv-skincare-ai-api.hf.space';
+    let currentStep = 1;
+    let selectedFile = null;
+
+    /* ─── Step navigation ─── */
+    function goTo(step) {
+      // Hide all
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+      // Show target
+      document.getElementById(`step-${step}`).classList.add('active');
+      currentStep = step;
+      updateStepper(step);
+      updateProgress(step);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ─── Stepper dots ─── */
+    function updateStepper(step) {
+      const stepper = document.getElementById('stepper');
+      const progressWrap = document.getElementById('progress-wrap');
+
+      if (step === 1 || step === 4 || step === 5) {
+        stepper.classList.add('hidden');
+        progressWrap.classList.add('hidden');
+      } else {
+        stepper.classList.remove('hidden');
+        progressWrap.classList.remove('hidden');
+      }
+
+      [1, 2, 3].forEach(i => {
+        const dot = document.getElementById(`dot-${i}`);
+        dot.classList.remove('active', 'done');
+        if (i < step - 1)      dot.classList.add('done');
+        else if (i === step - 1) dot.classList.add('active');
+      });
+    }
+
+    /* ─── Progress bar ─── */
+    function updateProgress(step) {
+      const fill = document.getElementById('progress-fill');
+      const pct = { 2: 33, 3: 66, 4: 90, 5: 100 };
+      fill.style.width = (pct[step] || 0) + '%';
+    }
+
+    /* ─── Chip: "Tidak ada" toggle ─── */
+    document.getElementById('chip-none').addEventListener('change', function() {
+      if (this.checked) {
+        document.querySelectorAll('input[name="actives"]').forEach(cb => {
+          if (cb !== this) cb.checked = false;
+        });
+      }
+    });
+    document.querySelectorAll('input[name="actives"]').forEach(cb => {
+      if (cb.id !== 'chip-none') {
+        cb.addEventListener('change', function() {
+          if (this.checked) document.getElementById('chip-none').checked = false;
+        });
+      }
+    });
+
+    /* ─── File handling ─── */
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) setPreview(file);
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+      document.getElementById('dropzone').classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) setPreview(file);
+    }
+
+    function setPreview(file) {
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('img-preview').src = e.target.result;
+        document.getElementById('dropzone-placeholder').classList.add('hidden');
+        document.getElementById('dropzone-preview').classList.remove('hidden');
+        document.getElementById('dropzone').classList.add('has-image');
+        // Enable submit button
+        const btn = document.getElementById('btn-submit');
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.style.cursor = 'pointer';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage(e) {
+      e.stopPropagation();
+      selectedFile = null;
+      document.getElementById('img-preview').src = '';
+      document.getElementById('file-input').value = '';
+      document.getElementById('dropzone-placeholder').classList.remove('hidden');
+      document.getElementById('dropzone-preview').classList.add('hidden');
+      document.getElementById('dropzone').classList.remove('has-image');
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'not-allowed';
+    }
+
+    function setCaptureMode(mode) {
+      const input = document.getElementById('file-input');
+      if (mode === 'camera') {
+        input.setAttribute('capture', 'user');
+        document.getElementById('btn-camera').classList.add('btn-primary');
+        document.getElementById('btn-camera').classList.remove('btn-ghost');
+        document.getElementById('btn-gallery').classList.remove('btn-primary');
+        document.getElementById('btn-gallery').classList.add('btn-ghost');
+      } else {
+        input.removeAttribute('capture');
+        document.getElementById('btn-gallery').classList.add('btn-primary');
+        document.getElementById('btn-gallery').classList.remove('btn-ghost');
+        document.getElementById('btn-camera').classList.remove('btn-primary');
+        document.getElementById('btn-camera').classList.add('btn-ghost');
+      }
+      input.click();
+    }
+
+    /* ─── Build questionnaire payload ─── */
+    function buildQuestionnaire() {
+      const isPregnant = document.querySelector('input[name="pregnant"]:checked')?.value === 'true';
+      const isSensitive = document.querySelector('input[name="sensitive"]:checked')?.value === 'true';
+      const skinType = document.getElementById('skin-type').value;
+      const activeCheckboxes = document.querySelectorAll('input[name="actives"]:checked');
+      const currentActives = [];
+      activeCheckboxes.forEach(cb => {
+        if (cb.value !== 'none') currentActives.push(cb.value);
+      });
+
+      return {
+        is_pregnant_or_nursing: isPregnant,
+        sensitive_skin: isSensitive,
+        skin_type: skinType,
+        current_actives: currentActives,
+        known_allergies: []
+      };
+    }
+
+    /* ─── Loading step animator ─── */
+    function animateLoadingSteps() {
+      const steps = ['load-1','load-2','load-3','load-4'];
+      const delays = [0, 800, 1600, 2400];
+      steps.forEach((id, i) => {
+        setTimeout(() => {
+          const el = document.getElementById(id);
+          el.classList.remove('opacity-40');
+          // Mark as done
+          const dot = el.querySelector('.w-2');
+          const ring = el.querySelector('.w-6');
+          dot.classList.remove('bg-blush-300');
+          dot.classList.add('bg-blush-500');
+          ring.classList.remove('border-blush-300');
+          ring.classList.add('border-blush-500');
+        }, delays[i]);
+      });
+    }
+
+    /* ─── Submit to API ─── */
+    async function submitAnalysis() {
+      if (!selectedFile) return;
+
+      // Go to loading screen
+      goTo(4);
+      animateLoadingSteps();
+
+      const questionnaire = buildQuestionnaire();
+      const formData = new FormData();
+      formData.append('photo', selectedFile);
+      formData.append('questionnaire', JSON.stringify(questionnaire));
+
+      try {
+        const response = await fetch(`${API_BASE}/api/analyze`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.detail || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Small delay for UX (let loading animation finish)
+        await new Promise(r => setTimeout(r, 3200));
+
+        renderResults(data);
+        goTo(5);
+
+      } catch (error) {
+        console.error('API Error:', error);
+        await new Promise(r => setTimeout(r, 2000));
+        // Show mock data if API not available (development fallback)
+        const mockData = getMockResult();
+        renderResults(mockData);
+        goTo(5);
+      }
+    }
+
+    /* ─── Mock result for development/demo ─── */
+    function getMockResult() {
+      return {
+        diagnosis_visual: ['Cystic Acne', 'Hyperpigmentation', 'Enlarged Pores'],
+        rekomendasi_kandungan: ['Niacinamide', 'Azelaic Acid', 'Alpha Arbutin', 'Centella Asiatica', 'Glycerin'],
+        peringatan_medis: [
+          '⚡ Konflik Bahan: Salicylic Acid bertabrakan dengan Vitamin C yang sedang Anda gunakan.',
+          '🏥 Acne Cystic/Nodular memerlukan penanganan dokter spesialis kulit (SpKK).',
+          '🌙 Gunakan Retinol hanya di malam hari dan selalu pakai SPF saat siang.',
+          'ℹ️ Disclaimer: Sistem AI ini bukan pengganti diagnosis medis. Konsultasikan dengan dokter.'
+        ],
+        rekomendasi_produk: [
+          { brand: 'The Ordinary', product_name: 'Niacinamide 10% + Zinc 1%', product_type: 'serum', core_ingredients: ['Niacinamide', 'Zinc'], match_reason: 'Mengandung: Niacinamide, Zinc' },
+          { brand: 'Somethinc', product_name: 'Niacinamide + Moisture Beet Serum', product_type: 'serum', core_ingredients: ['Niacinamide', 'Hyaluronic Acid', 'Glycerin'], match_reason: 'Mengandung: Niacinamide, Glycerin' },
+          { brand: 'Azarine', product_name: 'Hydrasoothe Gel Moisturizer', product_type: 'moisturizer', core_ingredients: ['Centella Asiatica', 'Ceramide', 'Glycerin'], match_reason: 'Mengandung: Centella Asiatica, Glycerin' },
+          { brand: 'The Ordinary', product_name: 'Azelaic Acid Suspension 10%', product_type: 'treatment', core_ingredients: ['Azelaic Acid'], match_reason: 'Mengandung: Azelaic Acid' },
+        ]
+      };
+    }
+
+    /* ─── Render results ─── */
+    function renderResults(data) {
+      // Diagnosis pills
+      const diagEl = document.getElementById('result-diagnosis');
+      diagEl.innerHTML = '';
+      if (data.diagnosis_visual?.length) {
+        data.diagnosis_visual.forEach(condition => {
+          diagEl.innerHTML += `
+            <span class="result-pill flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-blush-400 flex-shrink-0"></span>
+              ${escHtml(condition)}
+            </span>`;
+        });
+      } else {
+        diagEl.innerHTML = '<span class="text-sm text-stone-400">Tidak ada kondisi signifikan terdeteksi.</span>';
+      }
+
+      // Ingredients
+      const ingEl = document.getElementById('result-ingredients');
+      ingEl.innerHTML = '';
+      if (data.rekomendasi_kandungan?.length) {
+        data.rekomendasi_kandungan.forEach(ing => {
+          ingEl.innerHTML += `
+            <span class="result-pill flex items-center gap-1.5">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="#f43f72"><circle cx="12" cy="12" r="10"/></svg>
+              ${escHtml(ing)}
+            </span>`;
+        });
+      } else {
+        ingEl.innerHTML = '<span class="text-sm text-stone-400">Tidak ada rekomendasi khusus.</span>';
+      }
+
+      // Warnings
+      const warnEl = document.getElementById('result-warnings');
+      warnEl.innerHTML = '';
+      if (data.peringatan_medis?.length) {
+        data.peringatan_medis.forEach(warning => {
+          warnEl.innerHTML += `
+            <div class="warning-item px-4 py-3">
+              <p class="text-xs leading-relaxed text-amber-800">${escHtml(warning)}</p>
+            </div>`;
+        });
+      } else {
+        document.getElementById('warnings-card').classList.add('hidden');
+      }
+
+      // Product cards
+      const prodEl = document.getElementById('result-products');
+      prodEl.innerHTML = '';
+      if (data.rekomendasi_produk?.length) {
+        data.rekomendasi_produk.forEach(product => {
+          const ings = Array.isArray(product.core_ingredients)
+            ? product.core_ingredients.join(', ')
+            : product.core_ingredients;
+
+          prodEl.innerHTML += `
+            <div class="product-card p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+                    <span class="type-badge">${escHtml(product.product_type)}</span>
+                    <span class="text-xs text-stone-400">${escHtml(product.brand)}</span>
+                  </div>
+                  <p class="text-sm font-semibold text-rose-900 mb-1 truncate">${escHtml(product.product_name)}</p>
+                  <p class="text-xs text-stone-400 mb-2 line-clamp-1">
+                    <span class="text-rose-400 font-medium">Kandungan:</span> ${escHtml(ings)}
+                  </p>
+                  <div class="flex items-center gap-1.5">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="#f43f72"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <p class="text-xs text-blush-500">${escHtml(product.match_reason)}</p>
+                  </div>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-50 to-rose-100 flex items-center justify-center flex-shrink-0 border border-pink-100">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f43f72" stroke-width="1.5">
+                    <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <path d="M16 10a4 4 0 01-8 0"/>
+                  </svg>
+                </div>
+              </div>
+            </div>`;
+        });
+      } else {
+        prodEl.innerHTML = '<p class="text-sm text-stone-400 text-center py-4">Tidak ada produk yang sesuai saat ini.</p>';
+      }
+    }
+
+    /* ─── Restart ─── */
+    function restart() {
+      selectedFile = null;
+      document.getElementById('file-input').value = '';
+      document.getElementById('img-preview').src = '';
+      document.getElementById('dropzone-placeholder').classList.remove('hidden');
+      document.getElementById('dropzone-preview').classList.add('hidden');
+      document.getElementById('dropzone').classList.remove('has-image');
+      document.getElementById('btn-submit').disabled = true;
+      document.getElementById('btn-submit').style.opacity = '0.5';
+      document.getElementById('btn-submit').style.cursor = 'not-allowed';
+      // Reset loading steps
+      ['load-1','load-2','load-3','load-4'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (i > 0) el.classList.add('opacity-40');
+      });
+      // Reset warnings card visibility
+      document.getElementById('warnings-card').classList.remove('hidden');
+      goTo(1);
+    }
+
+    /* ─── XSS guard ─── */
+    function escHtml(str) {
+      if (typeof str !== 'string') return '';
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    /* ─── Init ─── */
+    goTo(1);
+  </script>
+</body>
+</html>
